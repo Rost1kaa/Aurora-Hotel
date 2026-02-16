@@ -29,6 +29,28 @@ function isConflictError(error: unknown): boolean {
   return message.toLowerCase().includes("slug") && message.toLowerCase().includes("exist");
 }
 
+function getPrismaErrorCode(error: unknown): string | null {
+  if (!error || typeof error !== "object" || !("code" in error)) {
+    return null;
+  }
+
+  const value = (error as { code?: unknown }).code;
+  return typeof value === "string" ? value : null;
+}
+
+function getErrorMessage(error: unknown): string {
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  return String(error);
+}
+
+function isPoolerPreparedStatementError(message: string): boolean {
+  const normalized = message.toLowerCase();
+  return normalized.includes("prepared statement") && normalized.includes("already exists");
+}
+
 export async function GET(request: NextRequest) {
   if (!(await isAdminRequest(request))) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
@@ -70,12 +92,39 @@ export async function POST(request: NextRequest) {
     const room = await createRoomData(parsed.data);
     return NextResponse.json({ room }, { status: 201 });
   } catch (error) {
+    const code = getPrismaErrorCode(error);
+    const message = getErrorMessage(error);
+
+    console.error("Failed to create room in admin API.", { code, message });
+
     if (isRoomStorageUnavailableError(error)) {
       return NextResponse.json({ error: "Persistent storage is not configured. Set DATABASE_URL." }, { status: 503 });
     }
 
     if (isConflictError(error)) {
       return NextResponse.json({ error: "Room slug already exists." }, { status: 409 });
+    }
+
+    if (code === "P1000") {
+      return NextResponse.json({ error: "Database authentication failed. Check DATABASE_URL credentials." }, { status: 503 });
+    }
+
+    if (code === "P1001" || code === "P1002" || code === "P2024") {
+      return NextResponse.json({ error: "Database is unreachable right now. Check host/port/pooler and try again." }, { status: 503 });
+    }
+
+    if (code === "P2021" || code === "P2022") {
+      return NextResponse.json({ error: "Database schema is out of sync. Run migrations on production DB." }, { status: 500 });
+    }
+
+    if (isPoolerPreparedStatementError(message)) {
+      return NextResponse.json(
+        {
+          error:
+            "Pooler mode mismatch detected. Use Supabase pooler URL with '?pgbouncer=true&connection_limit=1&sslmode=require'.",
+        },
+        { status: 503 },
+      );
     }
 
     return NextResponse.json({ error: "Failed to create room." }, { status: 500 });
