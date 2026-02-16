@@ -6,8 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { RoomGallery } from "@/components/rooms/room-gallery";
-import { rooms } from "@/lib/data/mock";
-import { getRoomBySlug } from "@/lib/data/repository";
+import { getRoomBySlug, getRooms } from "@/lib/data/repository";
 import { getMessages } from "@/lib/i18n/messages";
 import { getLocalizedRoomContent } from "@/lib/i18n/room-content";
 import { getRequestLocale } from "@/lib/i18n/request-locale";
@@ -19,6 +18,7 @@ type RoomDetailProps = {
 };
 
 export async function generateStaticParams() {
+  const rooms = await getRooms();
   return rooms.map((room) => ({ slug: room.slug }));
 }
 

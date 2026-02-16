@@ -64,7 +64,8 @@ Production-ready modern-minimal hotel website built with Next.js App Router, Typ
 
 ## Data Strategy
 - Default mode: mock data (`lib/data/mock.ts`) + in-memory booking store
-- Optional DB mode: if `DATABASE_URL` is set, rooms/bookings repositories attempt Prisma DB adapters first and fallback to mock data on failure
+- Optional DB mode: if `DATABASE_URL` is set, rooms/bookings repositories use Prisma adapters
+- Production behavior: mock fallback is disabled when `NODE_ENV=production`; if `DATABASE_URL` is missing or database access fails, rooms/bookings reads resolve to empty and admin writes require DB
 
 ## Prisma (Optional)
 Schema is in `prisma/schema.prisma` with models:

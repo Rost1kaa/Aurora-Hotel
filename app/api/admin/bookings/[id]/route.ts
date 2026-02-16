@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth/session";
-import { deleteBookingData, updateBookingData } from "@/lib/data/bookings-repository";
+import {
+  deleteBookingData,
+  isBookingStorageUnavailableError,
+  updateBookingData,
+} from "@/lib/data/bookings-repository";
 import { requireTrustedOrigin } from "@/lib/security/request-origin";
 import { adminBookingUpdateSchema } from "@/lib/validation/admin-booking";
 
@@ -57,7 +61,11 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     }
 
     return NextResponse.json({ booking });
-  } catch {
+  } catch (error) {
+    if (isBookingStorageUnavailableError(error)) {
+      return NextResponse.json({ error: "Persistent storage is not configured. Set DATABASE_URL." }, { status: 503 });
+    }
+
     return NextResponse.json({ error: "Failed to update booking." }, { status: 500 });
   }
 }
@@ -83,7 +91,11 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     }
 
     return NextResponse.json({ success: true });
-  } catch {
+  } catch (error) {
+    if (isBookingStorageUnavailableError(error)) {
+      return NextResponse.json({ error: "Persistent storage is not configured. Set DATABASE_URL." }, { status: 503 });
+    }
+
     return NextResponse.json({ error: "Failed to delete booking." }, { status: 500 });
   }
 }

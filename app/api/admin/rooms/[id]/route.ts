@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { deleteRoomData, updateRoomData } from "@/lib/data/repository";
+import { deleteRoomData, isRoomStorageUnavailableError, updateRoomData } from "@/lib/data/repository";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth/session";
 import { requireTrustedOrigin } from "@/lib/security/request-origin";
 import { adminRoomUpdateSchema } from "@/lib/validation/room-admin";
@@ -72,6 +72,10 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
     return NextResponse.json({ room });
   } catch (error) {
+    if (isRoomStorageUnavailableError(error)) {
+      return NextResponse.json({ error: "Persistent storage is not configured. Set DATABASE_URL." }, { status: 503 });
+    }
+
     if (isConflictError(error)) {
       return NextResponse.json({ error: "Room slug already exists." }, { status: 409 });
     }
@@ -101,7 +105,11 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     }
 
     return NextResponse.json({ success: true });
-  } catch {
+  } catch (error) {
+    if (isRoomStorageUnavailableError(error)) {
+      return NextResponse.json({ error: "Persistent storage is not configured. Set DATABASE_URL." }, { status: 503 });
+    }
+
     return NextResponse.json({ error: "Failed to delete room." }, { status: 500 });
   }
 }

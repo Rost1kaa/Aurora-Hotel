@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createRoomData, getRooms } from "@/lib/data/repository";
+import { createRoomData, getRooms, isRoomStorageUnavailableError } from "@/lib/data/repository";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth/session";
 import { requireTrustedOrigin } from "@/lib/security/request-origin";
 import { adminRoomCreateSchema } from "@/lib/validation/room-admin";
@@ -70,6 +70,10 @@ export async function POST(request: NextRequest) {
     const room = await createRoomData(parsed.data);
     return NextResponse.json({ room }, { status: 201 });
   } catch (error) {
+    if (isRoomStorageUnavailableError(error)) {
+      return NextResponse.json({ error: "Persistent storage is not configured. Set DATABASE_URL." }, { status: 503 });
+    }
+
     if (isConflictError(error)) {
       return NextResponse.json({ error: "Room slug already exists." }, { status: 409 });
     }

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { createBookingData } from "@/lib/data/bookings-repository";
+import { createBookingData, isBookingStorageUnavailableError } from "@/lib/data/bookings-repository";
 import { getRoomBySlug } from "@/lib/data/repository";
 import { sendFormspreeMessage } from "@/lib/integrations/formspree";
 import { getLocalizedText } from "@/lib/i18n/room-content";
@@ -163,7 +163,16 @@ export async function POST(request: NextRequest) {
         },
       },
     );
-  } catch {
+  } catch (error) {
+    if (isBookingStorageUnavailableError(error)) {
+      return NextResponse.json(
+        {
+          error: "Booking is temporarily unavailable. Persistent storage is not configured.",
+        },
+        { status: 503 },
+      );
+    }
+
     return NextResponse.json(
       {
         error: "Unable to process booking right now. Please try again shortly.",

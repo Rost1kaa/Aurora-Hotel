@@ -44,6 +44,29 @@ function isDatabaseEnabled() {
   return Boolean(process.env.DATABASE_URL);
 }
 
+function isProduction() {
+  return process.env.NODE_ENV === "production";
+}
+
+const ROOM_STORAGE_UNAVAILABLE_CODE = "ROOM_STORAGE_UNAVAILABLE";
+const ROOM_STORAGE_UNAVAILABLE_MESSAGE =
+  "Persistent room storage is not configured. Set DATABASE_URL in production.";
+
+function createRoomStorageUnavailableError(): Error {
+  const error = new Error(ROOM_STORAGE_UNAVAILABLE_MESSAGE) as Error & { code?: string };
+  error.code = ROOM_STORAGE_UNAVAILABLE_CODE;
+  return error;
+}
+
+export function isRoomStorageUnavailableError(error: unknown): boolean {
+  return Boolean(
+    error &&
+      typeof error === "object" &&
+      "code" in error &&
+      (error as { code?: string }).code === ROOM_STORAGE_UNAVAILABLE_CODE,
+  );
+}
+
 function uniqueList(values: string[]): string[] {
   return Array.from(new Set(values.map((value) => value.trim()).filter(Boolean)));
 }
@@ -76,26 +99,44 @@ function getRoomsFromMock(filters?: RoomFilters): Room[] {
 
 export async function getRooms(filters?: RoomFilters): Promise<Room[]> {
   if (!isDatabaseEnabled()) {
+    if (isProduction()) {
+      return [];
+    }
+
     return getRoomsFromMock(filters);
   }
 
   try {
     const { getRoomsFromDb } = await import("@/lib/data/db-adapter");
     return await getRoomsFromDb(filters);
-  } catch {
+  } catch (error) {
+    if (isProduction()) {
+      console.error("Failed to read rooms from database in production.", error);
+      return [];
+    }
+
     return getRoomsFromMock(filters);
   }
 }
 
 export async function getRoomBySlug(slug: string): Promise<Room | null> {
   if (!isDatabaseEnabled()) {
+    if (isProduction()) {
+      return null;
+    }
+
     return getRoomBySlugFromStore(slug);
   }
 
   try {
     const { getRoomBySlugFromDb } = await import("@/lib/data/db-adapter");
     return await getRoomBySlugFromDb(slug);
-  } catch {
+  } catch (error) {
+    if (isProduction()) {
+      console.error("Failed to read room from database in production.", error);
+      return null;
+    }
+
     return getRoomBySlugFromStore(slug);
   }
 }
@@ -142,6 +183,10 @@ export async function createRoomData(input: CreateRoomInput): Promise<Room> {
   const normalized = normalizeCreateInput(input);
 
   if (!isDatabaseEnabled()) {
+    if (isProduction()) {
+      throw createRoomStorageUnavailableError();
+    }
+
     return createRoomInStore(normalized);
   }
 
@@ -190,6 +235,10 @@ export async function updateRoomData(id: string, input: UpdateRoomInput): Promis
   if (input.images !== undefined) patch.images = uniqueList(input.images);
 
   if (!isDatabaseEnabled()) {
+    if (isProduction()) {
+      throw createRoomStorageUnavailableError();
+    }
+
     return updateRoomInStore(id, patch);
   }
 
@@ -199,6 +248,10 @@ export async function updateRoomData(id: string, input: UpdateRoomInput): Promis
 
 export async function deleteRoomData(id: string): Promise<boolean> {
   if (!isDatabaseEnabled()) {
+    if (isProduction()) {
+      throw createRoomStorageUnavailableError();
+    }
+
     return deleteRoomFromStore(id);
   }
 
