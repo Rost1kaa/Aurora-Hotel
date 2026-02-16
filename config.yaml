@@ -1,0 +1,89 @@
+target:
+  base_url: "http://localhost:3000"
+
+endpoints:
+  pages:
+    - "/"
+    - "/rooms"
+    - "/rooms/deluxe-sea-room"
+    - "/booking"
+    - "/contact"
+    - "/admin/login"
+  api:
+    - path: "/api/contact"
+      methods: ["POST"]
+    - path: "/api/bookings"
+      methods: ["POST"]
+    - path: "/api/admin/login"
+      methods: ["POST"]
+      content_type: "application/json"
+      sample_body:
+        username: "admin"
+        password: "replace-me"
+    - path: "/api/admin/logout"
+      methods: ["POST"]
+    - path: "/api/admin/rooms"
+      methods: ["GET", "POST"]
+    - path: "/api/admin/rooms/{id}"
+      methods: ["PATCH", "DELETE"]
+    - path: "/api/admin/bookings/{id}"
+      methods: ["PATCH", "DELETE"]
+
+auth:
+  endpoints:
+    - path: "/api/admin/login"
+      method: "POST"
+      content_type: "application/json"
+      sample_body:
+        username: "admin"
+        password: "replace-me"
+
+csrf:
+  pages:
+    - "/contact"
+    - "/booking"
+    - "/admin/login"
+  endpoints:
+    - "/api/contact"
+    - "/api/bookings"
+    - "/api/admin/login"
+    - "/api/admin/logout"
+    - "/api/admin/rooms"
+    - "/api/admin/rooms/{id}"
+    - "/api/admin/bookings/{id}"
+
+brute_force:
+  endpoints:
+    - path: "/api/admin/login"
+      method: "POST"
+      valid_statuses: [200, 401, 429]
+      content_type: "application/json"
+      payload_template:
+        username: "admin"
+        password: "wrong-password"
+
+rate_limit:
+  endpoints:
+    - path: "/api/contact"
+      method: "POST"
+      expected_limit_status: 429
+    - path: "/api/bookings"
+      method: "POST"
+      expected_limit_status: 429
+    - path: "/api/admin/login"
+      method: "POST"
+      expected_limit_status: 429
+
+security_headers:
+  required:
+    - "Content-Security-Policy"
+    - "Strict-Transport-Security"
+    - "X-Frame-Options"
+    - "X-Content-Type-Options"
+    - "Referrer-Policy"
+    - "Permissions-Policy"
+    - "Cross-Origin-Opener-Policy"
+    - "Cross-Origin-Resource-Policy"
+
+https:
+  enforce_redirect: true

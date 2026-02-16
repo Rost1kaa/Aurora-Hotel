@@ -1,36 +1,138 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Hotel AURORA
 
-## Getting Started
+Production-ready modern-minimal hotel website built with Next.js App Router, TypeScript, and Tailwind CSS.
 
-First, run the development server:
+## Stack
+- Next.js 16 (App Router)
+- TypeScript
+- Tailwind CSS v4
+- Prisma + PostgreSQL (optional; app works fully with mock data)
+- Zod validation
+- bcrypt password hashing
+- Framer Motion (minimal reveal animations)
+- lucide-react icons
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Brand + UI
+- Hotel name: `Hotel AURORA`
+- Style: Modern Minimal
+- Colors:
+  - Primary Red: `#C1121F`
+  - White: `#FFFFFF`
+  - Black: `#111111`
+  - Neutral background: `#F6F6F6`
+  - Border gray: `#EAEAEA`
+- Typography: Inter only
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Implemented Routes
+- Public:
+  - `/`
+  - `/rooms`
+  - `/rooms/[slug]` (ISR: `revalidate = 3600`)
+  - `/booking`
+  - `/booking/success`
+  - `/about`
+  - `/amenities`
+  - `/contact`
+- API:
+  - `POST /api/bookings`
+  - `POST /api/contact`
+  - `POST /api/admin/login`
+  - `POST /api/admin/logout`
+- Admin:
+  - `/admin/login`
+  - `/admin/dashboard`
+  - `/admin/rooms`
+  - `/admin/bookings`
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Security
+- `/admin` route protection via `proxy.ts`
+- Production HTTPS enforcement (`http -> https`) via `proxy.ts`
+- Signed, httpOnly admin cookie session
+- bcrypt credential verification
+- Server-side Zod validation on booking, contact, and admin login endpoints
+- CSRF guard for mutating API routes (Origin / Fetch-Site checks)
+- In-memory rate limiter on booking, contact, and admin login endpoints
+- Security headers in `next.config.ts`:
+  - Content-Security-Policy
+  - Strict-Transport-Security
+  - X-Frame-Options
+  - Referrer-Policy
+  - Permissions-Policy
+  - X-Content-Type-Options
+  - Cross-Origin-Opener-Policy
+  - Cross-Origin-Resource-Policy
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Data Strategy
+- Default mode: mock data (`lib/data/mock.ts`) + in-memory booking store
+- Optional DB mode: if `DATABASE_URL` is set, rooms/bookings repositories attempt Prisma DB adapters first and fallback to mock data on failure
 
-## Learn More
+## Prisma (Optional)
+Schema is in `prisma/schema.prisma` with models:
+- `User`
+- `Room`
+- `RoomImage`
+- `Booking`
+- `Amenity`
+- `RoomAmenity`
 
-To learn more about Next.js, take a look at the following resources:
+### Optional DB setup
+1. Add a valid PostgreSQL URL to `.env`:
+   - `DATABASE_URL=postgresql://...`
+2. Run migrations:
+   - `npm run prisma:migrate`
+3. Regenerate client if needed:
+   - `npm run prisma:generate`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Environment
+Copy `.env.example` to `.env` and set values:
+- `DATABASE_URL` (optional)
+- `FORMSPREE_FORM_ID`
+- `CLOUDINARY_CLOUD_NAME` (for admin image uploads)
+- `CLOUDINARY_API_KEY` (recommended, signed uploads)
+- `CLOUDINARY_API_SECRET` (recommended, signed uploads)
+- `CLOUDINARY_UPLOAD_PRESET` (optional fallback for unsigned uploads)
+- `AUTH_SECRET`
+- `ADMIN_USERNAME`
+- `ADMIN_PASSWORD_HASH`
+- `NEXT_PUBLIC_SITE_URL`
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Note: if `ADMIN_PASSWORD_HASH` is in `.env`, escape `$` as `\$` (bcrypt hashes contain `$`).
 
-## Deploy on Vercel
+Default demo admin credentials:
+- Username: `admin`
+- Password (used to create provided hash): `aurora123`
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## SEO
+- Metadata defaults in `app/layout.tsx`
+- Per-page metadata on primary routes
+- `app/sitemap.ts`
+- `app/robots.ts`
+- JSON-LD:
+  - Hotel schema on Home
+  - Room schema on room detail pages
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## How to run locally
+1. Install dependencies:
+   - `npm install`
+2. Start dev server:
+   - `npm run dev`
+3. Build production bundle:
+   - `npm run build`
+4. Run production server:
+   - `npm run start`
+
+## Contact Form (Formspree)
+1. Create a form in Formspree.
+2. Copy the form ID from the endpoint URL (`https://formspree.io/f/xxxx` -> `xxxx`).
+3. Add it to `.env.local`:
+   - `FORMSPREE_FORM_ID=xxxx`
+4. Restart the dev server.
+5. Submit the `/contact` form; it posts to `/api/contact`, and that route forwards to Formspree.
+
+## Verification
+- `npm run build` passes.
+- `npm run dev` starts successfully.
+
+## Security Scanner Config
+- `config.yaml` includes endpoint discovery, CSRF pages/endpoints, brute-force endpoint, and required security header checks.
+- For production scans, set `target.base_url` to your deployed HTTPS domain.

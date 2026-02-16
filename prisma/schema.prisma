@@ -1,0 +1,88 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  role         String   @default("admin")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Room {
+  id               String        @id @default(cuid())
+  slug             String        @unique
+  name             String
+  shortDescription String
+  description      String
+  pricePerNight    Int
+  capacity         Int
+  viewType         String
+  sizeSqm          Int
+  bedType          String
+  badges           String[]
+  highlights       String[]
+  featured         Boolean       @default(false)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  images           RoomImage[]
+  roomAmenities    RoomAmenity[]
+  bookings         Booking[]
+}
+
+model RoomImage {
+  id        String   @id @default(cuid())
+  roomId    String
+  url       String
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([roomId])
+}
+
+model Booking {
+  id        String   @id @default(cuid())
+  reference String   @unique
+  roomId    String
+  guestName String
+  email     String
+  checkIn   DateTime
+  checkOut  DateTime
+  guests    Int
+  notes     String?
+  status    String   @default("pending")
+  createdAt DateTime @default(now())
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Restrict)
+
+  @@index([roomId])
+  @@index([createdAt])
+}
+
+model Amenity {
+  id           String        @id @default(cuid())
+  title        String        @unique
+  description  String
+  icon         String
+  roomAmenities RoomAmenity[]
+}
+
+model RoomAmenity {
+  id        String   @id @default(cuid())
+  roomId    String
+  amenityId String
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  amenity   Amenity  @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, amenityId])
+  @@index([roomId])
+  @@index([amenityId])
+}
+
